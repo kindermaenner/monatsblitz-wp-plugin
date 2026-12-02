@@ -23,7 +23,7 @@ it('registers settings inside admin_init callback', function () {
     $adminInit = $GLOBALS['mb_test_actions'][1]['callback'];
     $adminInit();
 
-    expect($GLOBALS['mb_test_settings'])->toHaveCount(12);
+    expect($GLOBALS['mb_test_settings'])->toHaveCount(13);
     expect($GLOBALS['mb_test_settings'][0])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_author']);
     expect($GLOBALS['mb_test_settings'][1])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_template']);
     expect($GLOBALS['mb_test_settings'][2])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_template_non_ranking']);
@@ -36,6 +36,7 @@ it('registers settings inside admin_init callback', function () {
     expect($GLOBALS['mb_test_settings'][9])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_default_fixed_mode']);
     expect($GLOBALS['mb_test_settings'][10])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_default_rotation_modes']);
     expect($GLOBALS['mb_test_settings'][11])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_rufname_display']);
+    expect($GLOBALS['mb_test_settings'][12])->toBe(['group' => 'monatsblitz_settings', 'name' => 'monatsblitz_max_counted_tournaments']);
 });
 
 it('registers main menu and settings submenu', function () {
@@ -59,6 +60,7 @@ it('renders settings page with stored values', function () {
     $GLOBALS['mb_test_options']['monatsblitz_author'] = 2;
     $GLOBALS['mb_test_options']['monatsblitz_template'] = 'Template A';
     $GLOBALS['mb_test_options']['monatsblitz_api_key'] = 'key-123';
+    $GLOBALS['mb_test_options']['monatsblitz_max_counted_tournaments'] = '5';
 
     ob_start();
     Admin::render_settings_page();
@@ -71,6 +73,7 @@ it('renders settings page with stored values', function () {
     expect($html)->toContain('name="monatsblitz_template"');
     expect($html)->toContain('name="monatsblitz_template_static_page"');
     expect($html)->toContain('name="monatsblitz_blitz_modes"');
+    expect($html)->toContain('name="monatsblitz_max_counted_tournaments" value="5"');
     expect($html)->toContain('name="monatsblitz_hide_january_overview"');
     expect($html)->toContain('name="monatsblitz_default_mode_type"');
     expect($html)->toContain('name="monatsblitz_default_fixed_mode"');

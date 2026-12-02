@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Monatsblitz\Admin;
 
+use Monatsblitz\Output\YearStaticContentBuilder;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -106,6 +108,9 @@ class SettingsFormRenderer
         $defaultFixedMode = (string)($config['defaultFixedMode'] ?? '');
         $defaultRotationModes = (array)($config['defaultRotationModes'] ?? []);
         $rufnameDisplay = (string)($config['rufnameDisplay'] ?? 'none');
+        $maxCountedTournaments = YearStaticContentBuilder::normalizeMaxCountedTournaments(
+            $config['maxCountedTournaments'] ?? YearStaticContentBuilder::DEFAULT_MAX_COUNTED_TOURNAMENTS
+        );
 
         echo '<form method="post" action="options.php">';
         settings_fields('monatsblitz_settings');
@@ -118,6 +123,7 @@ class SettingsFormRenderer
         echo '<table class="form-table">';
         self::render_mode_preselection_settings($defaultModeType, $defaultFixedMode, $defaultRotationModes, $modes);
         self::render_blitz_modes_setting($blitzModes);
+        self::render_max_counted_tournaments_setting($maxCountedTournaments);
         echo '</table>';
         echo self::TAG_DIV_CLOSE;
 
@@ -145,6 +151,14 @@ class SettingsFormRenderer
         echo '<tr><th scope="row">Zusätzliche Blitz-Modi</th><td>';
         echo '<input type="text" name="monatsblitz_blitz_modes" value="' . esc_attr($blitzModes) . self::INPUT_REGULAR_CLASS;
         echo '<p class="description">Komma-Liste, z. B. Handicap, Armageddon. Standardregel bleibt aktiv: alle Modi &le; 5+X zählen automatisch als Blitz für die Jahreswertung.</p>';
+        echo self::TAG_ROW_CLOSE;
+    }
+
+    private static function render_max_counted_tournaments_setting(int $maxCountedTournaments): void
+    {
+        echo '<tr><th scope="row">Max. gewertete Teilnahmen<br><small style="font-weight:normal;color:#666;">Jahreswertung</small></th><td>';
+        echo '<input type="number" name="monatsblitz_max_counted_tournaments" value="' . esc_attr((string)$maxCountedTournaments) . '" min="1" step="1" class="small-text">';
+        echo '<p class="description">Maximale Anzahl der besten Turnierergebnisse pro Spieler, die in die Jahreswertung (Teilnehmer-Übersicht und Jahresrangliste) eingehen. Standard: ' . YearStaticContentBuilder::DEFAULT_MAX_COUNTED_TOURNAMENTS . '.</p>';
         echo self::TAG_ROW_CLOSE;
     }
 

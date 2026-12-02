@@ -251,3 +251,34 @@ it('hides january column in monthly overview when configured', function () {
     expect($content)->toContain('<td>4</td>');
     expect($content)->not->toContain('<td>0/0</td>');
 });
+
+
+it('uses configured max counted tournaments option for both overview and ranking tables', function () {
+    global $wpdb;
+
+    $GLOBALS['mb_test_options']['monatsblitz_template_static_page'] = 'TemplateYearMaxCounted';
+    $GLOBALS['mb_test_options']['monatsblitz_max_counted_tournaments'] = '3';
+    $GLOBALS['mb_test_template_post'] = (object) [
+        'ID' => 206,
+        'post_title' => 'TemplateYearMaxCounted',
+        'post_content' => '{{blitz_monthly_overview}}|||{{blitz_ranking_year}}',
+    ];
+
+    $wpdb->get_results_queue = [[
+        ['tournament_id' => 1, 'month' => 1, 'mode' => '5+0', 'player_id' => 1, 'rank' => 1, 'forename' => 'Anna', 'surname' => 'Alpha'],
+        ['tournament_id' => 2, 'month' => 2, 'mode' => '5+0', 'player_id' => 1, 'rank' => 2, 'forename' => 'Anna', 'surname' => 'Alpha'],
+        ['tournament_id' => 3, 'month' => 3, 'mode' => '5+0', 'player_id' => 1, 'rank' => 3, 'forename' => 'Anna', 'surname' => 'Alpha'],
+        ['tournament_id' => 4, 'month' => 4, 'mode' => '5+0', 'player_id' => 1, 'rank' => 4, 'forename' => 'Anna', 'surname' => 'Alpha'],
+        ['tournament_id' => 5, 'month' => 5, 'mode' => '5+0', 'player_id' => 1, 'rank' => 5, 'forename' => 'Anna', 'surname' => 'Alpha'],
+    ]];
+
+    $result = (new YearStaticPageHandler())->createOrUpdate(2026);
+    $content = $GLOBALS['mb_test_last_inserted_post']['post_content'] ?? '';
+
+    expect($result['success'])->toBeTrue();
+    [$overviewHtml, $rankingHtml] = explode('|||', $content);
+
+    // Best 3 of [5, 4, 3, 2, 1] = 12 points; total participations = 5, counted = 3
+    expect($overviewHtml)->toContain('<td>5</td><td>12</td>');
+    expect($rankingHtml)->toContain('<td>Anna Alpha</td><td>12</td><td>3</td>');
+});

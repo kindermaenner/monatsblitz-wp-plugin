@@ -45,3 +45,23 @@ it('renders link to template documentation in readme', function () {
     expect($html)->toContain('https://github.com/kindermaenner/monatsblitz-wp-plugin#template-placeholders')
         ->and($html)->toContain('Template-Dokumentation im GitHub Readme');
 });
+
+it('renders max counted tournaments setting with default 7 and custom values', function () {
+    ob_start();
+    SettingsFormRenderer::render([], [], []);
+    $defaultHtml = ob_get_clean();
+
+    expect($defaultHtml)->toContain('name="monatsblitz_max_counted_tournaments" value="7"');
+
+    ob_start();
+    SettingsFormRenderer::render(['maxCountedTournaments' => 5], [], []);
+    $customHtml = ob_get_clean();
+
+    expect($customHtml)->toContain('name="monatsblitz_max_counted_tournaments" value="5"');
+
+    ob_start();
+    SettingsFormRenderer::render(['maxCountedTournaments' => 0], [], []);
+    $invalidHtml = ob_get_clean();
+
+    expect($invalidHtml)->toContain('name="monatsblitz_max_counted_tournaments" value="7"');
+});

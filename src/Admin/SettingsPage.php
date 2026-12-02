@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Monatsblitz\Admin;
 
+use Monatsblitz\Output\YearStaticContentBuilder;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -32,6 +34,12 @@ class SettingsPage
         $defaultFixedMode = (string)get_option('monatsblitz_default_fixed_mode', '');
         $defaultRotationModes = self::get_default_rotation_modes();
         $rufnameDisplay = (string)get_option('monatsblitz_rufname_display', 'none');
+        $maxCountedTournaments = YearStaticContentBuilder::normalizeMaxCountedTournaments(
+            get_option(
+                'monatsblitz_max_counted_tournaments',
+                YearStaticContentBuilder::DEFAULT_MAX_COUNTED_TOURNAMENTS
+            )
+        );
 
         $modes = (new \Monatsblitz\Queries\GetModesHandler())->handle();
         $users = get_users(['fields' => ['ID', 'user_login']]);
@@ -56,6 +64,7 @@ class SettingsPage
                 'defaultFixedMode' => $defaultFixedMode,
                 'defaultRotationModes' => $defaultRotationModes,
                 'rufnameDisplay' => $rufnameDisplay,
+                'maxCountedTournaments' => $maxCountedTournaments,
             ],
             $users,
             $modes

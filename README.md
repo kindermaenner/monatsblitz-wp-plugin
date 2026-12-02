@@ -409,13 +409,14 @@ In the `Template_Monatsblitz` post, you can use these placeholders:
 
 For yearly static pages, these placeholders are supported:
 
-- `{{blitz_monthly_overview}}` - HTML table for months 1-12 with participations and points per player
-- `{{blitz_ranking_year}}` - yearly ranking table using the best 7 participations
+- `{{blitz_monthly_overview}}` - HTML table for months 1-12 with participations and points (sum of the best N tournaments) per player
+- `{{blitz_ranking_year}}` - yearly ranking table using the best N participations (configurable, default `7`)
 - `{{year}}` - the year of the blitz tournament
 
 Yearly overview behavior:
 
 - Option `monatsblitz_hide_january_overview`: if enabled, January (month `1`) is not shown in `{{blitz_monthly_overview}}`.
+- Option `monatsblitz_max_counted_tournaments`: maximum number of best tournament results counted per player in both `{{blitz_monthly_overview}}` and `{{blitz_ranking_year}}` (default `7`).
 - Month cells in `{{blitz_monthly_overview}}` show only points when a player participated.
 - If a player did not participate in a month, the cell is empty (instead of `0/0`).
 

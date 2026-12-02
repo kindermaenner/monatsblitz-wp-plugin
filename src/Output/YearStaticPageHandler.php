@@ -55,13 +55,20 @@ class YearStaticPageHandler
         [$monthly, $pointsPerTournament] = $this->contentBuilder->aggregateMonthlyStats($rows);
 
         $hideJanuary = (bool)get_option('monatsblitz_hide_january_overview', false);
+        $maxCountedTournaments = YearStaticContentBuilder::normalizeMaxCountedTournaments(
+            get_option(
+                'monatsblitz_max_counted_tournaments',
+                YearStaticContentBuilder::DEFAULT_MAX_COUNTED_TOURNAMENTS
+            )
+        );
 
         $content = $this->contentBuilder->buildContent(
             (string)$templatePage->post_content,
             $year,
             $monthly,
             $pointsPerTournament,
-            $hideJanuary
+            $hideJanuary,
+            $maxCountedTournaments
         );
 
         return $this->upsertYearPage($templatePage, $slug, $metaKey, $content, $year);

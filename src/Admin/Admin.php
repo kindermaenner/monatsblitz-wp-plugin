@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Monatsblitz\Admin;
 
 use Monatsblitz\Database\DatabaseSchema;
+use Monatsblitz\Output\YearStaticContentBuilder;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -32,6 +33,13 @@ class Admin
             register_setting('monatsblitz_settings', 'monatsblitz_default_fixed_mode');
             register_setting('monatsblitz_settings', 'monatsblitz_default_rotation_modes');
             register_setting('monatsblitz_settings', 'monatsblitz_rufname_display');
+            register_setting(
+                'monatsblitz_settings',
+                'monatsblitz_max_counted_tournaments',
+                [
+                    'sanitize_callback' => [YearStaticContentBuilder::class, 'normalizeMaxCountedTournaments'],
+                ]
+            );
         });
         add_action('admin_enqueue_scripts', [self::class, 'enqueue_admin_assets']);
     }

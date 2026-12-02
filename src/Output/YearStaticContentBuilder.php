@@ -8,6 +8,18 @@ use Monatsblitz\Service\BlitzModeService;
 
 class YearStaticContentBuilder
 {
+    public const DEFAULT_MAX_COUNTED_TOURNAMENTS = 7;
+
+    public static function normalizeMaxCountedTournaments(mixed $value): int
+    {
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+        if ($parsed === false || $parsed < 1) {
+            return self::DEFAULT_MAX_COUNTED_TOURNAMENTS;
+        }
+
+        return $parsed;
+    }
+
     /**
      * Aggregate monthly stats and points per tournament from DB rows.
      *
@@ -82,8 +94,12 @@ class YearStaticContentBuilder
         };
     }
 
-    public function buildOverviewTable(array $monthly, bool $hideJanuary): string
-    {
+    public function buildOverviewTable(
+        array $monthly,
+        bool $hideJanuary,
+        array $pointsPerTournament = [],
+        int $maxCountedTournaments = self::DEFAULT_MAX_COUNTED_TOURNAMENTS
+    ): string {
         $startMonth = $hideJanuary ? 2 : 1;
         $html = '<div class="mb-year-scroll">';
         $html .= '<table class="monatsblitz-year-overview">';
@@ -93,9 +109,8 @@ class YearStaticContentBuilder
         }
         $html .= '<th>Teiln.</th><th>Punkte</th></tr></thead><tbody>';
 
-        foreach ($monthly as $playerData) {
+        foreach ($monthly as $playerId => $playerData) {
             $totalParticipations = 0;
-            $totalPoints = 0;
 
             $html .= '<tr>';
             $html .= '<td>' . $playerData['name'] . '</td>';
@@ -105,13 +120,20 @@ class YearStaticContentBuilder
                 $part = (int)$cell['participations'];
                 $points = (int)$cell['points'];
                 $totalParticipations += $part;
-                $totalPoints += $points;
 
                 $html .= '<td>' . ($part > 0 ? (string)$points : '') . '</td>';
             }
 
+            $playerPoints = $this->resolveOverviewPlayerPoints(
+                (int)$playerId,
+                $playerData,
+                $pointsPerTournament,
+                $startMonth
+            );
+            $countedPoints = array_sum($this->getBestTournamentPoints($playerPoints, $maxCountedTournaments));
+
             $html .= '<td>' . $totalParticipations . '</td>';
-            $html .= '<td>' . $totalPoints . '</td>';
+            $html .= '<td>' . $countedPoints . '</td>';
             $html .= '</tr>';
         }
 
@@ -119,14 +141,16 @@ class YearStaticContentBuilder
         return $html;
     }
 
-    public function buildYearRankingTable(array $monthly, array $pointsPerTournament): string
-    {
+    public function buildYearRankingTable(
+        array $monthly,
+        array $pointsPerTournament,
+        int $maxCountedTournaments = self::DEFAULT_MAX_COUNTED_TOURNAMENTS
+    ): string {
         $ranking = [];
 
         foreach ($monthly as $playerId => $playerData) {
             $points = $pointsPerTournament[(int)$playerId] ?? [];
-            rsort($points, SORT_NUMERIC);
-            $counted = array_slice($points, 0, 7);
+            $counted = $this->getBestTournamentPoints($points, $maxCountedTournaments);
 
             $ranking[] = [
                 'name' => $playerData['name'],
@@ -171,15 +195,62 @@ class YearStaticContentBuilder
         int $year,
         array $monthly,
         array $pointsPerTournament,
-        bool $hideJanuary
+        bool $hideJanuary,
+        int $maxCountedTournaments = self::DEFAULT_MAX_COUNTED_TOURNAMENTS
     ): string {
-        $overviewHtml = $this->buildOverviewTable($monthly, $hideJanuary);
-        $rankingHtml = $this->buildYearRankingTable($monthly, $pointsPerTournament);
+        $normalizedMaxCounted = self::normalizeMaxCountedTournaments($maxCountedTournaments);
+        $overviewHtml = $this->buildOverviewTable($monthly, $hideJanuary, $pointsPerTournament, $normalizedMaxCounted);
+        $rankingHtml = $this->buildYearRankingTable($monthly, $pointsPerTournament, $normalizedMaxCounted);
 
         return str_replace(
             ['{{year}}', '{{blitz_monthly_overview}}', '{{blitz_ranking_year}}'],
             [(string)$year, $overviewHtml, $rankingHtml],
             $templateContent
         );
+    }
+
+    /**
+     * Select the highest tournament point values up to the configured limit.
+     *
+     * @param array<int, int> $points
+     * @param int $maxCountedTournaments
+     * @return array<int, int>
+     */
+    private function getBestTournamentPoints(array $points, int $maxCountedTournaments): array
+    {
+        $limit = self::normalizeMaxCountedTournaments($maxCountedTournaments);
+        rsort($points, SORT_NUMERIC);
+
+        return array_slice($points, 0, $limit);
+    }
+
+    /**
+     * Resolve per-tournament points for the overview table, falling back to monthly aggregates if omitted.
+     *
+     * @param int $playerId
+     * @param array $playerData
+     * @param array $pointsPerTournament
+     * @param int $startMonth
+     * @return array<int, int>
+     */
+    private function resolveOverviewPlayerPoints(
+        int $playerId,
+        array $playerData,
+        array $pointsPerTournament,
+        int $startMonth
+    ): array {
+        if (array_key_exists($playerId, $pointsPerTournament)) {
+            return $pointsPerTournament[$playerId];
+        }
+
+        $fallbackPoints = [];
+        for ($month = $startMonth; $month <= 12; $month++) {
+            $cell = $playerData['months'][$month] ?? ['participations' => 0, 'points' => 0];
+            if ((int)$cell['participations'] > 0) {
+                $fallbackPoints[] = (int)$cell['points'];
+            }
+        }
+
+        return $fallbackPoints;
     }
 }
