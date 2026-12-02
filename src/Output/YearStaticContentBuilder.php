@@ -198,7 +198,7 @@ class YearStaticContentBuilder
         bool $hideJanuary,
         int $maxCountedTournaments = self::DEFAULT_MAX_COUNTED_TOURNAMENTS
     ): string {
-        $normalizedMaxCounted = self::normalizeMaxCountedTournaments($maxCountedTournaments);
+        $normalizedMaxCounted = static::normalizeMaxCountedTournaments($maxCountedTournaments);
         $overviewHtml = $this->buildOverviewTable($monthly, $hideJanuary, $pointsPerTournament, $normalizedMaxCounted);
         $rankingHtml = $this->buildYearRankingTable($monthly, $pointsPerTournament, $normalizedMaxCounted);
 
@@ -218,7 +218,7 @@ class YearStaticContentBuilder
      */
     private function getBestTournamentPoints(array $points, int $maxCountedTournaments): array
     {
-        $limit = self::normalizeMaxCountedTournaments($maxCountedTournaments);
+        $limit = static::normalizeMaxCountedTournaments($maxCountedTournaments);
         rsort($points, SORT_NUMERIC);
 
         return array_slice($points, 0, $limit);
