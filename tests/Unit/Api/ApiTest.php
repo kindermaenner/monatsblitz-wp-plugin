@@ -26,7 +26,7 @@ it('registers rest_api_init action on init', function () {
 it('registers all REST routes with API key permission callback', function () {
     Api::register_routes();
 
-    expect($GLOBALS['mb_test_routes'])->toHaveCount(19);
+    expect($GLOBALS['mb_test_routes'])->toHaveCount(20);
 
     $expectedRoutes = [
         '/player' => [MainService::class, 'createPlayer'],
@@ -58,6 +58,18 @@ it('registers all REST routes with API key permission callback', function () {
     ];
 
     foreach ($GLOBALS['mb_test_routes'] as $route) {
+        if ($route['route'] === '/player/(?P<id>\d+)') {
+            expect($route['namespace'])->toBe('monatsblitz/v1')
+                ->and($route['args'])->toHaveCount(2)
+                ->and($route['args'][0]['methods'])->toBe('PUT')
+                ->and($route['args'][0]['callback'])->toBe([MainService::class, 'updatePlayer'])
+                ->and($route['args'][0]['permission_callback'])->toBe([Api::class, 'verify_api_key'])
+                ->and($route['args'][1]['methods'])->toBe('DELETE')
+                ->and($route['args'][1]['callback'])->toBe([MainService::class, 'deletePlayer'])
+                ->and($route['args'][1]['permission_callback'])->toBe([Api::class, 'verify_maintenance_key']);
+            continue;
+        }
+
         $expectedCallback = in_array($route['route'], $maintenanceRoutes, true)
             ? [Api::class, 'verify_maintenance_key']
             : [Api::class, 'verify_api_key'];
@@ -208,7 +220,8 @@ it('returns valid auth info when verifyMaintenanceAuth is called', function () {
         ->and($result['role'])->toBe('admin')
         ->and($result['api_version'])->toBe(Api::API_VERSION)
         ->and($result['capabilities'])->toContain('reopen_tournament')
-        ->and($result['capabilities'])->toContain('recreate_posts');
+        ->and($result['capabilities'])->toContain('recreate_posts')
+        ->and($result['capabilities'])->toContain('delete_player');
 });
 
 

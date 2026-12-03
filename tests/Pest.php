@@ -77,6 +77,7 @@ pest()->beforeEach(function () {
         public array $last_prepared_args = [];
         public $insert_result = true;
         public $update_result = true;
+        public $delete_result = true;
         public string $last_error = '';
 
         public function get_var($query = null) {
@@ -130,7 +131,7 @@ pest()->beforeEach(function () {
         public function delete($table, $where, $where_format = null) {
             $this->last_delete_table = $table;
             $this->last_delete_where = $where;
-            return true;
+            return $this->delete_result;
         }
 
         public function query($sql) {

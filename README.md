@@ -131,6 +131,21 @@ Base path: `/wp-json/monatsblitz/v1`
 - `GET /players`
   - Returns all players.
 
+- `PUT /player/{id}`
+  - Updates an existing player's data (Header: `X-MB-Key`).
+  - Body (JSON):
+    - `forename`: first name (required)
+    - `surname`: last name (required)
+    - `rufname` (optional): nickname / call name
+  - Behavior:
+    - Returns HTTP 400 if `id`, `forename`, or `surname` is invalid/empty.
+    - Returns HTTP 404 if the player does not exist.
+    - Returns HTTP 409 (`duplicate_player`) if another player with the same `(forename, surname, rufname)` already exists.
+  - Response (JSON):
+    - `success`: `true`
+    - `player_id`: ID of the updated player
+    - `forename`, `surname`, `rufname`: saved values
+
 ### Modes
 
 - `GET /modes`
@@ -323,7 +338,18 @@ Base path: `/wp-json/monatsblitz/v1`
     - `valid`: `true`
     - `role`: `"admin"`
     - `api_version`: `1`
-    - `capabilities`: `["reopen_tournament", "recreate_posts"]`
+    - `capabilities`: `["reopen_tournament", "recreate_posts", "delete_player"]`
+
+- `DELETE /player/{id}`
+  - Permanently deletes an unreferenced player (Header: `X-MB-Maintenance-Key`).
+  - Checks references in `monatsblitz_tournament_players`, `monatsblitz_games` (`player1_id`, `player2_id`), and `monatsblitz_results`.
+  - Behavior:
+    - Returns HTTP 404 if the player does not exist.
+    - Returns HTTP 409 (`player_referenced`) with reference counts if the player is still referenced in any tournament, game, or result.
+  - Response (JSON):
+    - `success`: `true`
+    - `player_id`: ID of the deleted player
+    - `deleted`: `true`
 
 - `POST /tournament/reopen` or `POST /tournament/{id}/reopen`
   - Reopens a finalized tournament by resetting its status to `open`.

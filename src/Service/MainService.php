@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
 }
 
 use Monatsblitz\Database\CreatePlayerHandler;
+use Monatsblitz\Database\DeletePlayerHandler;
+use Monatsblitz\Database\UpdatePlayerHandler;
 use Monatsblitz\Database\CreateTournamentHandler;
 use Monatsblitz\Database\CreateGameHandler;
 use Monatsblitz\Database\CreateResultHandler;
@@ -28,6 +30,28 @@ class MainService
     public static function createPlayer($request)
     {
         return (new CreatePlayerHandler())->handle($request);
+    }
+
+    public static function updatePlayer($request)
+    {
+        $result = (new UpdatePlayerHandler())->handle($request);
+
+        if ($result instanceof \WP_Error) {
+            return $result;
+        }
+
+        return rest_ensure_response($result);
+    }
+
+    public static function deletePlayer($request)
+    {
+        $result = (new DeletePlayerHandler())->handle($request);
+
+        if ($result instanceof \WP_Error) {
+            return $result;
+        }
+
+        return rest_ensure_response($result);
     }
 
     public static function createMode($request)
@@ -181,7 +205,7 @@ class MainService
             'valid'        => true,
             'role'         => 'admin',
             'api_version'  => \Monatsblitz\Api\Api::API_VERSION,
-            'capabilities' => ['reopen_tournament', 'recreate_posts'],
+            'capabilities' => ['reopen_tournament', 'recreate_posts', 'delete_player'],
         ]);
     }
 

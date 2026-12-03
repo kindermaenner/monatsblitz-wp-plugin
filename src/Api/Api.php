@@ -30,6 +30,19 @@ class Api
             'permission_callback' => [self::class, 'verify_api_key'],
         ]);
 
+        register_rest_route($rest_api_namespace, '/player/(?P<id>\d+)', [
+            [
+                'methods'  => 'PUT',
+                'callback' => [MainService::class, 'updatePlayer'],
+                'permission_callback' => [self::class, 'verify_api_key'],
+            ],
+            [
+                'methods'  => 'DELETE',
+                'callback' => [MainService::class, 'deletePlayer'],
+                'permission_callback' => [self::class, 'verify_maintenance_key'],
+            ],
+        ]);
+
         register_rest_route($rest_api_namespace, '/mode', [
             'methods'  => 'POST',
             'callback' => [MainService::class, 'createMode'],
