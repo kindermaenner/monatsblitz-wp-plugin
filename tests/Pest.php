@@ -57,6 +57,7 @@ pest()->beforeEach(function () {
         public $get_var_result = null;
         public array $get_var_queue = [];
         public $get_row_result = null;
+        public array $get_row_queue = [];
         public $insert_id = 0;
         public array $results = [];
         public array $get_results_queue = [];
@@ -92,6 +93,9 @@ pest()->beforeEach(function () {
         }
 
         public function get_row($query = null, $output = null) {
+            if (!empty($this->get_row_queue)) {
+                return array_shift($this->get_row_queue);
+            }
             return $this->get_row_result;
         }
 

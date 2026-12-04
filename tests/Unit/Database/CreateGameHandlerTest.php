@@ -307,6 +307,72 @@ it('handles unplayed draw =:= and maps = to =:=', function () {
     expect($wpdb->last_insert_data['result'])->toBe('=:=' );
 });
 
+it('maps shorthand = result to =:=', function () {
+    global $wpdb;
+
+    $wpdb->get_var_result = 'open';
+    $wpdb->insert_id = 16;
+
+    $request = new class {
+        public function get_json_params() {
+            return [
+                'tournament_id' => 9,
+                'player1_id' => 1,
+                'player2_id' => 2,
+                'result' => '=',
+            ];
+        }
+    };
+
+    $handler = new CreateGameHandler();
+    $result  = $handler->handle($request);
+
+    expect($result['success'])->toBeTrue()
+        ->and($wpdb->last_insert_data['result'])->toBe('=:=');
+});
+
+it('handles mixed batch with existing pairing update and new game insert without duplicates', function () {
+    global $wpdb;
+
+    $wpdb->get_var_queue = [
+        // Game 1: tournament status 'open', update check -> game 77 exists, tournament 'open', no duplicate
+        'open', 77, 'open', null,
+        // Game 2: tournament status 'open', no existing game -> inserts game 78
+        'open',
+    ];
+    $wpdb->get_row_queue = [
+        (object) ['id' => 77],
+        null,
+    ];
+    $wpdb->insert_id = 78;
+
+    $request = new class {
+        public function get_json_params() {
+            return [
+                'tournament_id' => 9,
+                'games' => [
+                    ['player1_id' => 1, 'player2_id' => 2, 'leg_type' => 1, 'result' => '0:1'],
+                    ['player1_id' => 1, 'player2_id' => 3, 'leg_type' => 1, 'result' => '1:0'],
+                ],
+            ];
+        }
+    };
+
+    $handler = new CreateGameHandler();
+    $result  = $handler->handle($request);
+
+    expect($result['success'])->toBeTrue()
+        ->and($result['count'])->toBe(2)
+        ->and($result['items'][0]['game_id'])->toBe(77)
+        ->and($result['items'][0]['message'])->toBe('Spiel aktualisiert')
+        ->and($result['items'][1]['game_id'])->toBe(78)
+        ->and($wpdb->last_update_where['id'])->toBe(77)
+        ->and($wpdb->last_update_data['result'])->toBe('0:1')
+        ->and($wpdb->last_insert_data['player1_id'])->toBe(1)
+        ->and($wpdb->last_insert_data['player2_id'])->toBe(3)
+        ->and($wpdb->last_insert_data['result'])->toBe('1:0');
+});
+
 it('fails with db_error when insert produces no insert_id', function () {
     global $wpdb;
 

@@ -21,6 +21,18 @@ class WithdrawPlayerHandler
             return new \WP_Error('invalid_data', 'Fehlende Daten', ['status' => 400]);
         }
 
+        if (method_exists($wpdb, 'prepare') && method_exists($wpdb, 'get_var')) {
+            $tournament_status = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT status FROM {$wpdb->prefix}monatsblitz_tournaments WHERE id = %d",
+                    $tournament_id
+                )
+            );
+            if ($tournament_status === 'finalized') {
+                return new \WP_Error('tournament_finalized', 'Turnier ist bereits abgeschlossen', ['status' => 403]);
+            }
+        }
+
         $table = $wpdb->prefix . 'monatsblitz_tournament_players';
         $updated = $wpdb->update(
             $table,

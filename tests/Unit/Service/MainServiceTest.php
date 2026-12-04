@@ -306,7 +306,7 @@ it('adds tournament player through service wrapper', function () {
 
 it('accepts array requests for tournament player changes', function () {
 	global $wpdb;
-	$wpdb->get_var_queue = ['open', 5];
+	$wpdb->get_var_queue = ['open', 'open', 5];
 
 	$withdrawResult = MainService::withdrawPlayer([
 		'tournament_id' => 1,
