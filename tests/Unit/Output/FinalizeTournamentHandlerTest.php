@@ -760,3 +760,67 @@ it('returns null year_page when yearly page generation returns WP_Error', functi
     expect($result['year_page'])->toBeNull();
 });
 
+it('renders withdrawn players with (z) marker, legend, unplayed draw and forfeit cells in finalized multi-round post', function () {
+    global $wpdb;
+
+    $GLOBALS['mb_test_options']['monatsblitz_author'] = 1;
+    $GLOBALS['mb_test_options']['monatsblitz_template'] = 'TemplateWithdrawn';
+    $GLOBALS['mb_test_template_post'] = (object) [
+        'ID' => 145,
+        'post_title' => 'TemplateWithdrawn',
+        'post_content' => '<section>{{table}}</section>',
+    ];
+    $GLOBALS['mb_test_next_post_id'] = 945;
+
+    $wpdb->get_row_result = [
+        'id' => 60,
+        'year' => 2026,
+        'month' => 7,
+        'day' => 10,
+        'mode' => '3+2',
+        'round_count' => 2,
+    ];
+
+    $wpdb->get_results_queue = [
+        [
+            ['player_id' => 1, 'points' => 3.5, 'rank' => 1, 'forename' => 'Anna', 'surname' => 'Berg', 'has_left' => 0],
+            ['player_id' => 2, 'points' => 1.5, 'rank' => 2, 'forename' => 'Paul', 'surname' => 'Jugend', 'has_left' => 1],
+            ['player_id' => 3, 'points' => 1.0, 'rank' => 3, 'forename' => 'Karl', 'surname' => 'Alt', 'has_left' => 1],
+        ],
+        [
+            // Round 1: Anna beats Paul, Anna beats Karl, Paul vs Karl =:=
+            ['player1_id' => 1, 'player2_id' => 2, 'leg_type' => 1, 'result' => '1:0', 'p1_forename' => 'Anna', 'p1_surname' => 'Berg', 'p2_forename' => 'Paul', 'p2_surname' => 'Jugend'],
+            ['player1_id' => 1, 'player2_id' => 3, 'leg_type' => 1, 'result' => '1:0', 'p1_forename' => 'Anna', 'p1_surname' => 'Berg', 'p2_forename' => 'Karl', 'p2_surname' => 'Alt'],
+            ['player1_id' => 2, 'player2_id' => 3, 'leg_type' => 1, 'result' => '=:=', 'p1_forename' => 'Paul', 'p1_surname' => 'Jugend', 'p2_forename' => 'Karl', 'p2_surname' => 'Alt'],
+            // Round 2: Anna vs Paul =:= (youth withdrawal), Anna vs Karl +:- (regular loss), Paul vs Karl =:=
+            ['player1_id' => 1, 'player2_id' => 2, 'leg_type' => 2, 'result' => '=:=', 'p1_forename' => 'Anna', 'p1_surname' => 'Berg', 'p2_forename' => 'Paul', 'p2_surname' => 'Jugend'],
+            ['player1_id' => 1, 'player2_id' => 3, 'leg_type' => 2, 'result' => '+:-', 'p1_forename' => 'Anna', 'p1_surname' => 'Berg', 'p2_forename' => 'Karl', 'p2_surname' => 'Alt'],
+            ['player1_id' => 2, 'player2_id' => 3, 'leg_type' => 2, 'result' => '=:=', 'p1_forename' => 'Paul', 'p1_surname' => 'Jugend', 'p2_forename' => 'Karl', 'p2_surname' => 'Alt'],
+        ],
+    ];
+    $wpdb->get_var_result = 2;
+
+    $request = new class {
+        public function get_json_params() {
+            return [
+                'tournament_id' => 60,
+                'withdrawn_player_ids' => [2, 3],
+            ];
+        }
+    };
+
+    $result  = (new FinalizeTournamentHandler())->handle($request);
+    $content = $GLOBALS['mb_test_last_inserted_post']['post_content'];
+
+    expect($result['success'])->toBeTrue()
+        ->and($content)->toContain('<h3>Runde 1</h3>')
+        ->and($content)->toContain('<h3>Runde 2</h3>')
+        ->and($content)->toContain('<h3>Gesamtergebnis</h3>')
+        ->and($content)->toContain('Paul Jugend (z)')
+        ->and($content)->toContain('Karl Alt (z)')
+        ->and($content)->toContain('(z) = vorzeitig beendet / zur&uuml;ckgetreten')
+        ->and($content)->toContain('<td>=</td>')
+        ->and($content)->toContain('>+</td>')
+        ->and($content)->toContain('>-</td>');
+});
+

@@ -21,6 +21,9 @@ class TournamentViewBuilder
                 null,
                 $collisionMap[$playerId] ?? false
             ));
+            if (!empty($result['has_left'])) {
+                $name .= ' (z)';
+            }
             $ranking_rows .= "<tr>
                 <td style=\"border:1px solid #ccc; padding:6px;\">{$position}</td>
                 <td style=\"border:1px solid #ccc; padding:6px;\">{$name}</td>
@@ -74,6 +77,7 @@ class TournamentViewBuilder
                 'name' => esc_html($formattedName),
                 'points' => esc_html($result['points']),
                 'rank' => esc_html($result['rank']),
+                'has_left' => !empty($result['has_left']),
             ];
         }
 

@@ -591,3 +591,109 @@ it('does not insert tournament or player entries when validation fails before st
     expect($result)->toBeInstanceOf(WP_Error::class)
         ->and($wpdb->last_insert_table)->toBeNull();
 });
+
+it('returns 409 open_tournament_exists when an open tournament already exists on the same date without confirm_parallel', function () {
+    global $wpdb;
+
+    $parallelCheckWpdb = new class($wpdb) {
+        public string $prefix;
+        public int $insert_id = 0;
+        public string $last_error = '';
+        public array $inserts = [];
+
+        public function __construct($base) {
+            $this->prefix = $base->prefix;
+        }
+
+        public function prepare($query, ...$args) {
+            return sprintf(str_replace(['%d', '%s'], ['%s', '%s'], $query), ...$args);
+        }
+
+        public function get_row($query) {
+            return (object) [
+                'id' => 55,
+                'daily_number' => 1,
+                'label' => 'Gruppe A',
+                'mode' => '3+2',
+                'status' => 'open',
+            ];
+        }
+
+        public function insert($table, $data, $format = null) {
+            $this->inserts[] = ['table' => $table, 'data' => $data];
+            return 1;
+        }
+    };
+
+    $wpdb = $parallelCheckWpdb;
+
+    $request = new class {
+        public function get_json_params() {
+            return [
+                'date' => '2026-06-24',
+                'mode' => '5+0',
+                'round_count' => 1,
+            ];
+        }
+    };
+
+    $handler = new CreateTournamentHandler();
+    $result  = $handler->handle($request);
+
+    expect($result)->toBeInstanceOf(WP_Error::class)
+        ->and($result->code)->toBe('open_tournament_exists')
+        ->and($result->data['status'])->toBe(409)
+        ->and($result->data['open_tournament_id'])->toBe(55)
+        ->and($parallelCheckWpdb->inserts)->toBeEmpty();
+});
+
+it('increments daily_number and creates a parallel tournament when confirm_parallel is true', function () {
+    global $wpdb;
+
+    $parallelCreateWpdb = new class($wpdb) {
+        public string $prefix;
+        public int $insert_id = 102;
+        public string $last_error = '';
+        public array $inserts = [];
+
+        public function __construct($base) {
+            $this->prefix = $base->prefix;
+        }
+
+        public function prepare($query, ...$args) {
+            return sprintf(str_replace(['%d', '%s'], ['%s', '%s'], $query), ...$args);
+        }
+
+        public function get_var($query) {
+            return '1';
+        }
+
+        public function insert($table, $data, $format = null) {
+            $this->inserts[] = ['table' => $table, 'data' => $data];
+            return 1;
+        }
+    };
+
+    $wpdb = $parallelCreateWpdb;
+
+    $request = new class {
+        public function get_json_params() {
+            return [
+                'date' => '2026-06-24',
+                'mode' => '5+0',
+                'round_count' => 1,
+                'confirm_parallel' => true,
+                'label' => 'Gruppe B',
+            ];
+        }
+    };
+
+    $handler = new CreateTournamentHandler();
+    $result  = $handler->handle($request);
+
+    expect($result['success'])->toBeTrue()
+        ->and($result['tournament_id'])->toBe(102)
+        ->and($parallelCreateWpdb->inserts)->toHaveCount(1)
+        ->and($parallelCreateWpdb->inserts[0]['data']['daily_number'])->toBe(2)
+        ->and($parallelCreateWpdb->inserts[0]['data']['label'])->toBe('Gruppe B');
+});
